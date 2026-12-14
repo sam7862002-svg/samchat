@@ -12,7 +12,7 @@
 
     /* Login Screen */
     #login-screen {
-      flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px;
+      flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; position: relative;
     }
     .card {
       background: #1e293b; width: 100%; max-width: 400px; padding: 24px; border-radius: 18px;
@@ -20,37 +20,43 @@
     }
     h2 { color: #38bdf8; font-size: 1.3rem; text-align: center; }
     p.hint { color: #94a3b8; font-size: 0.85rem; line-height: 1.4; text-align: center; }
-    label { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 4px; display: block; }
+    label { font-size: 0.82rem; color: #cbd5e1; margin-bottom: 4px; display: block; }
     input {
-      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #334155;
-      background: #0f172a; color: #fff; font-size: 0.98rem;
+      width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid #334155;
+      background: #0f172a; color: #fff; font-size: 0.95rem;
     }
     input:focus { outline: none; border-color: #38bdf8; }
     button {
-      padding: 13px; border: none; border-radius: 10px; font-size: 0.98rem; font-weight: 600;
+      padding: 12px; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 600;
       cursor: pointer; transition: 0.15s;
     }
     .btn-blue { background: #0284c7; color: #fff; }
-    .btn-blue:active { background: #0369a1; }
     .btn-green { background: #16a34a; color: #fff; }
     .btn-red { background: #dc2626; color: #fff; }
+    .btn-gray { background: #334155; color: #f8fafc; }
 
-    /* Main Hub (Members + Group Chat) */
+    .admin-corner-btn {
+      position: fixed; top: 14px; right: 14px; z-index: 30;
+      background: rgba(30, 41, 59, 0.9); color: #cbd5e1; border: 1px solid #334155;
+      padding: 8px 12px; border-radius: 10px; font-size: 0.82rem;
+    }
+
+    /* Main Hub */
     #main-screen { display: none; flex: 1; flex-direction: column; height: 100dvh; }
     .top-bar {
       background: #1e293b; padding: 12px 16px; display: flex; justify-content: space-between;
-      align-items: center; border-bottom: 1px solid #334155;
+      align-items: center; border-bottom: 1px solid #334155; gap: 8px;
     }
     .top-bar .me { font-weight: 700; color: #38bdf8; font-size: 1rem; }
-    .top-bar .sub { font-size: 0.78rem; color: #94a3b8; }
-    .logout-btn { background: #334155; color: #f8fafc; padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; }
+    .top-bar .sub { font-size: 0.76rem; color: #94a3b8; }
+    .top-actions { display: flex; gap: 8px; }
+    .mini-btn { background: #334155; color: #f8fafc; padding: 7px 11px; border-radius: 8px; font-size: 0.8rem; }
 
     .section-title {
-      padding: 10px 16px 6px; font-size: 0.82rem; font-weight: 700;
+      padding: 10px 16px 6px; font-size: 0.8rem; font-weight: 700;
       text-transform: uppercase; letter-spacing: 0.6px; color: #94a3b8;
     }
 
-    /* Family Members List */
     #members-list {
       display: flex; gap: 10px; padding: 6px 16px 12px; overflow-x: auto;
       border-bottom: 1px solid #1e293b; flex-shrink: 0;
@@ -67,7 +73,6 @@
       font-size: 0.82rem; font-weight: 600; text-align: center;
     }
 
-    /* Group Chat */
     #chat-box {
       flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
     }
@@ -87,15 +92,18 @@
     .chat-input-bar input { flex: 1; padding: 11px 14px; border-radius: 22px; }
     .chat-input-bar button { padding: 0 18px; border-radius: 22px; background: #0284c7; color: #fff; }
 
-    /* Incoming Call Modal */
-    #incoming-modal {
+    /* Modals (Admin & Incoming Call) */
+    .modal-overlay {
       display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.9);
-      z-index: 50; justify-content: center; align-items: center; padding: 24px;
+      z-index: 50; justify-content: center; align-items: center; padding: 20px; overflow-y: auto;
+    }
+    .modal-card {
+      background: #1e293b; padding: 22px; border-radius: 18px; width: 100%; max-width: 420px;
+      display: flex; flex-direction: column; gap: 12px; border: 1px solid #334155; max-height: 90dvh; overflow-y: auto;
     }
     .ring-card {
       background: #1e293b; padding: 28px 24px; border-radius: 22px; width: 100%; max-width: 340px;
-      text-align: center; display: flex; flex-direction: column; gap: 18px;
-      border: 1px solid #38bdf8;
+      text-align: center; display: flex; flex-direction: column; gap: 18px; border: 1px solid #38bdf8;
     }
     .ring-avatar {
       width: 74px; height: 74px; border-radius: 50%; background: #0ea5e9;
@@ -110,7 +118,7 @@
     .ring-actions { display: flex; gap: 14px; }
     .ring-actions button { flex: 1; padding: 14px; border-radius: 14px; }
 
-    /* Video Call Screen */
+    /* Call Screen */
     #call-screen {
       display: none; position: fixed; inset: 0; background: #000; z-index: 60;
     }
@@ -139,11 +147,13 @@
 </head>
 <body>
 
-  <!-- 1. Login / Family Setup -->
+  <button class="admin-corner-btn" onclick="openAdminModal()">⚙️ അഡ്മിൻ</button>
+
+  <!-- 1. Login Screen -->
   <div id="login-screen">
     <div class="card">
       <h2>👨‍👩‍👧‍👦 ഫാമിലി പ്രൈവറ്റ് കോൾ & ചാറ്റ്</h2>
-      <p class="hint">കുടുംബാംഗങ്ങൾക്ക് മാത്രം പ്രവേശിക്കാൻ ഒരേ <b>Family Secret Code</b> നൽകുക (ഉദാ: <code>aladi-home-2026</code>).</p>
+      <p class="hint">കുടുംബാംഗങ്ങൾക്ക് മാത്രം പ്രവേശിക്കാൻ ഒരേ <b>Family Secret Code</b> നൽകുക.</p>
 
       <div>
         <label>നിങ്ങളുടെ പേര് (ഉദാ: ഞാൻ, ഭാര്യ, മകൻ, ഉമ്മ)</label>
@@ -160,14 +170,17 @@
     </div>
   </div>
 
-  <!-- 2. Family Hub (Members + Group Chat) -->
+  <!-- 2. Main Hub -->
   <div id="main-screen">
     <div class="top-bar">
       <div>
         <div class="me" id="disp-me"></div>
         <div class="sub" id="disp-conn">കണക്ട് ചെയ്യുന്നു...</div>
       </div>
-      <button class="logout-btn" onclick="logout()">മാറുക</button>
+      <div class="top-actions">
+        <button class="mini-btn" onclick="openAdminModal()">⚙️ അഡ്മിൻ</button>
+        <button class="mini-btn" onclick="logout()">മാറുക</button>
+      </div>
     </div>
 
     <div class="section-title">കുടുംബാംഗങ്ങൾ (വിളിക്കാൻ അമർത്തുക)</div>
@@ -182,8 +195,57 @@
     </div>
   </div>
 
-  <!-- 3. Incoming Call Ring Modal -->
-  <div id="incoming-modal">
+  <!-- Admin PIN & Settings Modal -->
+  <div id="admin-modal" class="modal-overlay">
+    <div class="modal-card">
+      <h3>🔐 അഡ്മിൻ സെറ്റിംഗ്സ്</h3>
+
+      <!-- Step A: PIN Gate -->
+      <div id="admin-pin-step">
+        <p class="hint" style="text-align:left; margin-bottom:10px;">അഡ്മിൻ സെറ്റിംഗ്സ് തുറക്കാൻ Admin PIN നൽകുക (Default: <code>2026</code>):</p>
+        <input type="password" id="inp-admin-pin" placeholder="Admin PIN" />
+        <p id="pin-err" style="color:#f87171; font-size:0.82rem; margin-top:6px;"></p>
+        <div style="display:flex; gap:10px; margin-top:12px;">
+          <button class="btn-gray" style="flex:1" onclick="closeAdminModal()">അടയ്ക്കുക</button>
+          <button class="btn-blue" style="flex:1" onclick="verifyAdminPin()">തുറക്കുക</button>
+        </div>
+      </div>
+
+      <!-- Step B: Config Fields (Visible only after PIN verified) -->
+      <div id="admin-config-step" style="display:none; flex-direction:column; gap:10px;">
+        <p class="hint" style="text-align:left;">ഈ ഫോണിൽ മാത്രം സേവ് ആകുന്ന സെറ്റിംഗ്സ് (TURN & Supabase):</p>
+
+        <div>
+          <label>TURN Server URL (കോമ കൊണ്ട് വേർതിരിക്കാം)</label>
+          <input type="text" id="cfg-turn-urls" placeholder="turn:a.relay.metered.ca:80, turns:a.relay.metered.ca:443?transport=tcp" />
+        </div>
+        <div>
+          <label>TURN Username</label>
+          <input type="text" id="cfg-turn-user" placeholder="TURN Username" />
+        </div>
+        <div>
+          <label>TURN Password / Credential</label>
+          <input type="password" id="cfg-turn-pass" placeholder="TURN Password" />
+        </div>
+        <div>
+          <label>Supabase Project URL</label>
+          <input type="text" id="cfg-sb-url" placeholder="https://xxxx.supabase.co" />
+        </div>
+        <div>
+          <label>Supabase Anon Key</label>
+          <input type="password" id="cfg-sb-key" placeholder="eyJhbGciOi..." />
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:8px;">
+          <button class="btn-gray" style="flex:1" onclick="closeAdminModal()">റദ്ദാക്കുക</button>
+          <button class="btn-green" style="flex:1" onclick="saveAdminConfig()">സേവ് ചെയ്യുക</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Incoming Call Modal -->
+  <div id="incoming-modal" class="modal-overlay">
     <div class="ring-card">
       <div class="ring-avatar">📞</div>
       <div>
@@ -197,7 +259,7 @@
     </div>
   </div>
 
-  <!-- 4. Active Video Call Screen -->
+  <!-- Call Screen -->
   <div id="call-screen">
     <div id="call-status">കണക്ട് ചെയ്യുന്നു...</div>
     <video id="remote-video" autoplay playsinline></video>
@@ -212,38 +274,106 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. TURN SERVER CONFIGURATION (സൗദി - ഇന്ത്യ കണക്ഷന് അത്യാവശ്യം)
-    // Metered.ca അല്ലെങ്കിൽ സ്വന്തം TURN സെർവറിന്റെ വിവരങ്ങൾ താഴെ ചേർക്കുക
-    // =========================================================================
-    const TURN_CONFIG = {
-      iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" },
-        {
-          urls: [
-            "turn:a.relay.metered.ca:80",
-            "turn:a.relay.metered.ca:443",
-            "turns:a.relay.metered.ca:443?transport=tcp"
-          ],
-          username: "YOUR_METERED_USERNAME",
-          credential: "YOUR_METERED_PASSWORD"
-        }
-      ]
-    };
+    // Admin PIN (മാറ്റണമെങ്കിൽ താഴെ മാറ്റാം)
+    const ADMIN_PIN = "2026";
+    const STORAGE_KEY = "fam_call_admin_cfg_v1";
 
-    // =========================================================================
-    // 2. OPTIONAL SUPABASE REALTIME (ഗ്രൂപ്പ് ചാറ്റും കോൾ അലേർട്ടും എളുപ്പമാക്കാൻ)
-    // Supabase URL & Anon Key ഉണ്ടെങ്കിൽ ചേർക്കുക; ഇല്ലെങ്കിൽ PeerJS വഴി പ്രവർത്തിക്കും
-    // =========================================================================
-    const SUPABASE_URL = ""; // ഉദാ: "https://xxxx.supabase.co"
-    const SUPABASE_ANON_KEY = ""; // ഉദാ: "eyJhbGciOi..."
+    function loadSavedConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        turnUrls: "turn:a.relay.metered.ca:80, turns:a.relay.metered.ca:443?transport=tcp",
+        turnUser: "",
+        turnPass: "",
+        sbUrl: "",
+        sbKey: ""
+      };
+    }
 
+    let appCfg = loadSavedConfig();
     let sbClient = null;
     let rtChannel = null;
 
-    if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
-      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    function buildIceConfig() {
+      const servers = [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ];
+      const urlsList = (appCfg.turnUrls || "")
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      if (urlsList.length > 0 && appCfg.turnUser && appCfg.turnPass) {
+        servers.push({
+          urls: urlsList,
+          username: appCfg.turnUser.trim(),
+          credential: appCfg.turnPass.trim()
+        });
+      }
+      return { iceServers: servers };
+    }
+
+    function initSupabaseIfConfigured() {
+      if (appCfg.sbUrl && appCfg.sbKey && window.supabase) {
+        sbClient = window.supabase.createClient(appCfg.sbUrl.trim(), appCfg.sbKey.trim());
+      } else {
+        sbClient = null;
+      }
+    }
+
+    initSupabaseIfConfigured();
+
+    // Admin Modal Logic
+    function openAdminModal() {
+      document.getElementById("inp-admin-pin").value = "";
+      document.getElementById("pin-err").innerText = "";
+      document.getElementById("admin-pin-step").style.display = "block";
+      document.getElementById("admin-config-step").style.display = "none";
+      document.getElementById("admin-modal").style.display = "flex";
+    }
+
+    function closeAdminModal() {
+      document.getElementById("admin-modal").style.display = "none";
+    }
+
+    function verifyAdminPin() {
+      const pin = document.getElementById("inp-admin-pin").value.trim();
+      if (pin === ADMIN_PIN) {
+        document.getElementById("admin-pin-step").style.display = "none";
+        document.getElementById("admin-config-step").style.display = "flex";
+
+        document.getElementById("cfg-turn-urls").value = appCfg.turnUrls || "";
+        document.getElementById("cfg-turn-user").value = appCfg.turnUser || "";
+        document.getElementById("cfg-turn-pass").value = appCfg.turnPass || "";
+        document.getElementById("cfg-sb-url").value = appCfg.sbUrl || "";
+        document.getElementById("cfg-sb-key").value = appCfg.sbKey || "";
+      } else {
+        document.getElementById("pin-err").innerText = "തെറ്റായ Admin PIN!";
+      }
+    }
+
+    function saveAdminConfig() {
+      appCfg = {
+        turnUrls: document.getElementById("cfg-turn-urls").value.trim(),
+        turnUser: document.getElementById("cfg-turn-user").value.trim(),
+        turnPass: document.getElementById("cfg-turn-pass").value.trim(),
+        sbUrl: document.getElementById("cfg-sb-url").value.trim(),
+        sbKey: document.getElementById("cfg-sb-key").value.trim()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appCfg));
+      initSupabaseIfConfigured();
+      closeAdminModal();
+
+      // Reconnect if already logged in
+      if (myName && familyKey) {
+        if (peer) peer.destroy();
+        initPeer();
+        initRealtimeChannel();
+      }
+      alert("സെറ്റിംഗ്സ് സേവ് ചെയ്തു ✅");
     }
 
     // App State
@@ -254,7 +384,7 @@
     let localStream = null;
     let activeCall = null;
     let pendingCallData = null;
-    let onlineMembers = {}; // peerId -> name
+    let onlineMembers = {};
     let isMicOn = true;
     let isCamOn = true;
     let facingMode = "user";
@@ -268,7 +398,6 @@
       return "fam_" + slugify(famCode).slice(0, 14) + "_" + slugify(userName).slice(0, 12) + "_" + Math.floor(100 + Math.random() * 900);
     }
 
-    // Simple Ringtone using Web Audio API (no external audio file needed)
     function startRingtone() {
       stopRingtone();
       try {
@@ -277,8 +406,8 @@
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = "sine";
-          osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
-          osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.18); // G5
+          osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+          osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.18);
           gain.gain.setValueAtTime(0.15, ctx.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
           osc.connect(gain);
@@ -296,7 +425,7 @@
       }
     }
 
-    async function enterFamilySpace() {
+    function enterFamilySpace() {
       const nameVal = document.getElementById("inp-name").value.trim();
       const codeVal = document.getElementById("inp-family-code").value.trim();
       const errEl = document.getElementById("login-err");
@@ -320,23 +449,21 @@
     }
 
     function initPeer() {
-      peer = new Peer(myPeerId, { config: TURN_CONFIG });
+      peer = new Peer(myPeerId, { config: buildIceConfig() });
 
-      peer.on("open", (id) => {
-        document.getElementById("disp-conn").innerText = "ഓൺലൈൻ • പ്രൈവറ്റ് ഫാമിലി ഗ്രൂപ്പ്";
+      peer.on("open", () => {
+        const turnState = (appCfg.turnUser && appCfg.turnPass) ? "TURN ON" : "STUN Only";
+        const sbState = sbClient ? "Supabase ON" : "PeerJS Signal";
+        document.getElementById("disp-conn").innerText = `ഓൺലൈൻ • ${turnState} • ${sbState}`;
         announcePresence();
       });
 
-      // Handle incoming PeerJS data or media call
       peer.on("connection", (conn) => {
         conn.on("data", (data) => handleIncomingSignal(data));
       });
 
       peer.on("call", async (call) => {
-        // Direct PeerJS media call fallback
-        if (!localStream) {
-          await setupCameraMic();
-        }
+        if (!localStream) await setupCameraMic();
         activeCall = call;
         attachCallEvents(call);
       });
@@ -347,6 +474,10 @@
     }
 
     function initRealtimeChannel() {
+      if (rtChannel && sbClient) {
+        try { sbClient.removeChannel(rtChannel); } catch (e) {}
+        rtChannel = null;
+      }
       const channelName = "fam-room-" + slugify(familyKey);
 
       if (sbClient) {
@@ -359,16 +490,15 @@
             handleIncomingSignal(payload);
           })
           .subscribe((status) => {
-            if (status === "SUBSCRIBED") {
-              announcePresence();
-            }
+            if (status === "SUBSCRIBED") announcePresence();
           });
       }
 
-      // Periodically announce presence so newly joined members see each other
-      setInterval(() => {
-        if (myPeerId) announcePresence();
-      }, 6000);
+      if (!window._famPresenceTimer) {
+        window._famPresenceTimer = setInterval(() => {
+          if (myPeerId) announcePresence();
+        }, 6000);
+      }
     }
 
     function sendSignal(payload) {
@@ -376,7 +506,6 @@
       if (rtChannel) {
         rtChannel.send({ type: "broadcast", event: "signal", payload: packet });
       }
-      // Also send directly to known peers via PeerJS data channel if open
       Object.keys(onlineMembers).forEach((targetId) => {
         if (targetId !== myPeerId && peer && !peer.destroyed) {
           try {
@@ -408,7 +537,6 @@
         document.getElementById("incoming-modal").style.display = "flex";
         startRingtone();
       } else if (data.type === "call_accepted" && data.targetId === myPeerId) {
-        // Caller now initiates WebRTC video stream to callee
         startMediaStreamTo(data.fromId, data.fromName);
       } else if (data.type === "call_rejected" && data.targetId === myPeerId) {
         alert(data.fromName + " കോൾ നിരസിച്ചു.");
@@ -439,27 +567,18 @@
       });
     }
 
-    // Step 1 of Calling: Ring the target member and wait for Accept
     async function ringMember(targetPeerId, targetName) {
       await setupCameraMic();
       document.getElementById("call-screen").style.display = "block";
       document.getElementById("call-status").innerText = targetName + "-നെ വിളിക്കുന്നു (Ring)...";
-
-      sendSignal({
-        type: "incoming_call",
-        targetId: targetPeerId,
-        targetName: targetName
-      });
+      sendSignal({ type: "incoming_call", targetId: targetPeerId, targetName: targetName });
     }
 
     function rejectIncomingCall() {
       stopRingtone();
       document.getElementById("incoming-modal").style.display = "none";
       if (pendingCallData) {
-        sendSignal({
-          type: "call_rejected",
-          targetId: pendingCallData.fromId
-        });
+        sendSignal({ type: "call_rejected", targetId: pendingCallData.fromId });
         pendingCallData = null;
       }
     }
@@ -477,18 +596,13 @@
       document.getElementById("call-screen").style.display = "block";
       document.getElementById("call-status").innerText = callerName + "-മായി കണക്ട് ചെയ്യുന്നു...";
 
-      // Listen for incoming WebRTC media call from caller
       peer.once("call", (call) => {
         activeCall = call;
         call.answer(localStream);
         attachCallEvents(call, callerName);
       });
 
-      // Tell caller that we accepted
-      sendSignal({
-        type: "call_accepted",
-        targetId: callerId
-      });
+      sendSignal({ type: "call_accepted", targetId: callerId });
     }
 
     function startMediaStreamTo(targetPeerId, targetName) {
@@ -509,9 +623,7 @@
     }
 
     async function setupCameraMic() {
-      if (localStream) {
-        localStream.getTracks().forEach(t => t.stop());
-      }
+      if (localStream) localStream.getTracks().forEach(t => t.stop());
       localStream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: { echoCancellation: true, noiseSuppression: true }
@@ -550,9 +662,7 @@
 
     function hangUp(remoteEnded = false) {
       stopRingtone();
-      if (!remoteEnded) {
-        sendSignal({ type: "call_ended" });
-      }
+      if (!remoteEnded) sendSignal({ type: "call_ended" });
       if (activeCall) {
         try { activeCall.close(); } catch (e) {}
         activeCall = null;
@@ -566,13 +676,11 @@
       document.getElementById("incoming-modal").style.display = "none";
     }
 
-    // Group Chat
     function sendChat() {
       const inp = document.getElementById("chat-input");
       const text = inp.value.trim();
       if (!text) return;
       inp.value = "";
-
       const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       appendChatMessage(myName, text, true, now);
       sendSignal({ type: "chat", text: text, time: now });
