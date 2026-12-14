@@ -3,222 +3,527 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Private Family Video Call</title>
-  <!-- PeerJS Library for WebRTC -->
+  <title>Family Private Call & Chat</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    body { background: #0b1120; color: #f8fafc; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
-    /* Login / Room Setup Screen */
-    #setup-screen {
-      flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
-      padding: 24px; text-align: center; gap: 16px;
+    /* Login Screen */
+    #login-screen {
+      flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px;
     }
     .card {
-      background: #1e293b; padding: 24px; border-radius: 16px; width: 100%; max-width: 380px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 14px;
+      background: #1e293b; width: 100%; max-width: 400px; padding: 24px; border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 14px;
     }
-    h2 { font-size: 1.3rem; color: #38bdf8; }
-    p { font-size: 0.9rem; color: #94a3b8; line-height: 1.4; }
+    h2 { color: #38bdf8; font-size: 1.3rem; text-align: center; }
+    p.hint { color: #94a3b8; font-size: 0.85rem; line-height: 1.4; text-align: center; }
+    label { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 4px; display: block; }
     input {
-      width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #334155;
-      background: #0f172a; color: #fff; font-size: 1rem; text-align: center; letter-spacing: 1px;
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #334155;
+      background: #0f172a; color: #fff; font-size: 0.98rem;
     }
     input:focus { outline: none; border-color: #38bdf8; }
     button {
-      padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600;
-      cursor: pointer; transition: 0.2s;
+      padding: 13px; border: none; border-radius: 10px; font-size: 0.98rem; font-weight: 600;
+      cursor: pointer; transition: 0.15s;
     }
-    .btn-primary { background: #0284c7; color: white; }
-    .btn-primary:active { background: #0369a1; }
-    .btn-success { background: #16a34a; color: white; }
-    .btn-success:active { background: #15803d; }
+    .btn-blue { background: #0284c7; color: #fff; }
+    .btn-blue:active { background: #0369a1; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
 
-    /* Call Screen */
-    #call-screen { display: none; position: relative; width: 100%; height: 100dvh; background: #000; }
+    /* Main Hub (Members + Group Chat) */
+    #main-screen { display: none; flex: 1; flex-direction: column; height: 100dvh; }
+    .top-bar {
+      background: #1e293b; padding: 12px 16px; display: flex; justify-content: space-between;
+      align-items: center; border-bottom: 1px solid #334155;
+    }
+    .top-bar .me { font-weight: 700; color: #38bdf8; font-size: 1rem; }
+    .top-bar .sub { font-size: 0.78rem; color: #94a3b8; }
+    .logout-btn { background: #334155; color: #f8fafc; padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; }
+
+    .section-title {
+      padding: 10px 16px 6px; font-size: 0.82rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.6px; color: #94a3b8;
+    }
+
+    /* Family Members List */
+    #members-list {
+      display: flex; gap: 10px; padding: 6px 16px 12px; overflow-x: auto;
+      border-bottom: 1px solid #1e293b; flex-shrink: 0;
+    }
+    .member-chip {
+      background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+      padding: 10px 14px; min-width: 135px; display: flex; flex-direction: column;
+      gap: 8px; flex-shrink: 0;
+    }
+    .member-name { font-weight: 600; font-size: 0.92rem; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; }
+    .call-btn {
+      background: #16a34a; color: #fff; padding: 7px 10px; border-radius: 8px;
+      font-size: 0.82rem; font-weight: 600; text-align: center;
+    }
+
+    /* Group Chat */
+    #chat-box {
+      flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg {
+      max-width: 78%; padding: 10px 13px; border-radius: 14px; font-size: 0.92rem; line-height: 1.35;
+      word-wrap: break-word;
+    }
+    .msg.other { background: #1e293b; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .msg.mine { background: #0284c7; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .msg-sender { font-size: 0.72rem; opacity: 0.8; margin-bottom: 3px; font-weight: 600; }
+    .msg-time { font-size: 0.68rem; opacity: 0.65; margin-top: 4px; text-align: right; }
+
+    .chat-input-bar {
+      background: #1e293b; padding: 10px 12px; display: flex; gap: 8px;
+      border-top: 1px solid #334155; flex-shrink: 0;
+    }
+    .chat-input-bar input { flex: 1; padding: 11px 14px; border-radius: 22px; }
+    .chat-input-bar button { padding: 0 18px; border-radius: 22px; background: #0284c7; color: #fff; }
+
+    /* Incoming Call Modal */
+    #incoming-modal {
+      display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.9);
+      z-index: 50; justify-content: center; align-items: center; padding: 24px;
+    }
+    .ring-card {
+      background: #1e293b; padding: 28px 24px; border-radius: 22px; width: 100%; max-width: 340px;
+      text-align: center; display: flex; flex-direction: column; gap: 18px;
+      border: 1px solid #38bdf8;
+    }
+    .ring-avatar {
+      width: 74px; height: 74px; border-radius: 50%; background: #0ea5e9;
+      margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 2rem;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
+      70% { transform: scale(1.06); box-shadow: 0 0 0 16px rgba(56, 189, 248, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    .ring-actions { display: flex; gap: 14px; }
+    .ring-actions button { flex: 1; padding: 14px; border-radius: 14px; }
+
+    /* Video Call Screen */
+    #call-screen {
+      display: none; position: fixed; inset: 0; background: #000; z-index: 60;
+    }
     #remote-video { width: 100%; height: 100%; object-fit: cover; }
     #local-video {
-      position: absolute; top: 16px; right: 16px; width: 110px; height: 155px;
-      object-fit: cover; border-radius: 12px; border: 2px solid #38bdf8;
-      background: #1e293b; z-index: 10; transform: scaleX(-1);
+      position: absolute; top: 18px; right: 18px; width: 112px; height: 156px;
+      object-fit: cover; border-radius: 14px; border: 2px solid #38bdf8;
+      background: #1e293b; transform: scaleX(-1); z-index: 62;
     }
-    #status-badge {
-      position: absolute; top: 16px; left: 16px; background: rgba(15, 23, 42, 0.75);
-      padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; color: #e2e8f0;
-      backdrop-filter: blur(6px); z-index: 10;
+    #call-status {
+      position: absolute; top: 18px; left: 18px; background: rgba(15, 23, 42, 0.8);
+      padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; z-index: 62;
     }
-
-    /* Controls Bar */
-    .controls {
+    .call-controls {
       position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 16px; z-index: 20; background: rgba(15, 23, 42, 0.8);
-      padding: 12px 20px; border-radius: 40px; backdrop-filter: blur(8px);
+      display: flex; gap: 14px; background: rgba(15, 23, 42, 0.85);
+      padding: 12px 18px; border-radius: 40px; z-index: 62;
     }
-    .ctrl-btn {
-      width: 52px; height: 52px; border-radius: 50%; display: flex; justify-content: center;
-      align-items: center; font-size: 1.2rem; background: #334155; color: white;
+    .c-btn {
+      width: 52px; height: 52px; border-radius: 50%; background: #334155; color: #fff;
+      font-size: 1.2rem; display: flex; align-items: center; justify-content: center;
     }
-    .ctrl-btn.off { background: #dc2626; }
-    .ctrl-btn.end { background: #ef4444; width: 60px; }
+    .c-btn.off { background: #dc2626; }
+    .c-btn.hangup { background: #ef4444; width: 62px; }
   </style>
 </head>
 <body>
 
-  <!-- Setup Screen -->
-  <div id="setup-screen">
+  <!-- 1. Login / Family Setup -->
+  <div id="login-screen">
     <div class="card">
-      <h2>🔒 പ്രൈവറ്റ് വീഡിയോ കോൾ</h2>
-      <p>രണ്ട് ഫോണിലും ഒരേ <b>രഹസ്യ കോഡ് (Secret Code)</b> നൽകുക. ഒരാൾ "റൂം തുടങ്ങുക" എന്നും മറ്റേയാൾ "ജോയിൻ ചെയ്യുക" എന്നും അമർത്തുക.</p>
-      
-      <input type="text" id="secret-code" placeholder="ഉദാ: family-7869" autocomplete="off" />
-      
-      <button class="btn-primary" onclick="startHost()">1. റൂം തുടങ്ങുക (Host)</button>
-      <button class="btn-success" onclick="joinCall()">2. കോൾ ജോയിൻ ചെയ്യുക (Join)</button>
-      
-      <p id="setup-msg" style="color: #fbbf24; font-size: 0.85rem;"></p>
+      <h2>👨‍👩‍👧‍👦 ഫാമിലി പ്രൈവറ്റ് കോൾ & ചാറ്റ്</h2>
+      <p class="hint">കുടുംബാംഗങ്ങൾക്ക് മാത്രം പ്രവേശിക്കാൻ ഒരേ <b>Family Secret Code</b> നൽകുക (ഉദാ: <code>aladi-home-2026</code>).</p>
+
+      <div>
+        <label>നിങ്ങളുടെ പേര് (ഉദാ: ഞാൻ, ഭാര്യ, മകൻ, ഉമ്മ)</label>
+        <input type="text" id="inp-name" placeholder="പേര് നൽകുക" />
+      </div>
+
+      <div>
+        <label>പ്രൈവറ്റ് Family Secret Code</label>
+        <input type="password" id="inp-family-code" placeholder="രഹസ്യ കോഡ് നൽകുക" />
+      </div>
+
+      <button class="btn-blue" onclick="enterFamilySpace()">പ്രവേശിക്കുക</button>
+      <p id="login-err" style="color:#fbbf24; font-size:0.84rem; text-align:center;"></p>
     </div>
   </div>
 
-  <!-- Call Screen -->
+  <!-- 2. Family Hub (Members + Group Chat) -->
+  <div id="main-screen">
+    <div class="top-bar">
+      <div>
+        <div class="me" id="disp-me"></div>
+        <div class="sub" id="disp-conn">കണക്ട് ചെയ്യുന്നു...</div>
+      </div>
+      <button class="logout-btn" onclick="logout()">മാറുക</button>
+    </div>
+
+    <div class="section-title">കുടുംബാംഗങ്ങൾ (വിളിക്കാൻ അമർത്തുക)</div>
+    <div id="members-list"></div>
+
+    <div class="section-title">ഫാമിലി ഗ്രൂപ്പ് ചാറ്റ്</div>
+    <div id="chat-box"></div>
+
+    <div class="chat-input-bar">
+      <input type="text" id="chat-input" placeholder="മെസ്സേജ് ടൈപ്പ് ചെയ്യുക..." onkeydown="if(event.key==='Enter') sendChat()" />
+      <button onclick="sendChat()">അയക്കുക</button>
+    </div>
+  </div>
+
+  <!-- 3. Incoming Call Ring Modal -->
+  <div id="incoming-modal">
+    <div class="ring-card">
+      <div class="ring-avatar">📞</div>
+      <div>
+        <div style="font-size:0.85rem; color:#94a3b8;">ഇൻകമിംഗ് വീഡിയോ കോൾ</div>
+        <div id="caller-name" style="font-size:1.35rem; font-weight:700; color:#38bdf8; margin-top:4px;"></div>
+      </div>
+      <div class="ring-actions">
+        <button class="btn-red" onclick="rejectIncomingCall()">നിരസിക്കുക</button>
+        <button class="btn-green" onclick="acceptIncomingCall()">സ്വീകരിക്കുക</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Active Video Call Screen -->
   <div id="call-screen">
-    <div id="status-badge">കണക്ട് ചെയ്യുന്നു...</div>
+    <div id="call-status">കണക്ട് ചെയ്യുന്നു...</div>
     <video id="remote-video" autoplay playsinline></video>
     <video id="local-video" autoplay playsinline muted></video>
 
-    <div class="controls">
-      <button class="ctrl-btn" id="mic-btn" onclick="toggleMic()" title="Mic">🎤</button>
-      <button class="ctrl-btn" id="cam-btn" onclick="toggleCam()" title="Camera">📷</button>
-      <button class="ctrl-btn" onclick="switchCamera()" title="Switch Camera">🔄</button>
-      <button class="ctrl-btn end" onclick="endCall()" title="End Call">📞</button>
+    <div class="call-controls">
+      <button class="c-btn" id="btn-mic" onclick="toggleMic()">🎤</button>
+      <button class="c-btn" id="btn-cam" onclick="toggleCam()">📷</button>
+      <button class="c-btn" onclick="flipCamera()">🔄</button>
+      <button class="c-btn hangup" onclick="hangUp()">📞</button>
     </div>
   </div>
 
   <script>
-    let peer = null;
-    let localStream = null;
-    let currentCall = null;
-    let isMicOn = true;
-    let isCamOn = true;
-    let facingMode = "user"; // 'user' = front camera, 'environment' = back camera
-
-    const setupScreen = document.getElementById("setup-screen");
-    const callScreen = document.getElementById("call-screen");
-    const statusBadge = document.getElementById("status-badge");
-    const setupMsg = document.getElementById("setup-msg");
-    const localVideo = document.getElementById("local-video");
-    const remoteVideo = document.getElementById("remote-video");
-
-    // STUN servers for NAT traversal
-    const peerConfig = {
-      config: {
-        iceServers: [
-          { urls: "stun:stun.l.google.com:19302" },
-          { urls: "stun:stun1.l.google.com:19302" },
-          { urls: "stun:stun2.l.google.com:19302" }
-        ]
-      }
+    // =========================================================================
+    // 1. TURN SERVER CONFIGURATION (സൗദി - ഇന്ത്യ കണക്ഷന് അത്യാവശ്യം)
+    // Metered.ca അല്ലെങ്കിൽ സ്വന്തം TURN സെർവറിന്റെ വിവരങ്ങൾ താഴെ ചേർക്കുക
+    // =========================================================================
+    const TURN_CONFIG = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+        {
+          urls: [
+            "turn:a.relay.metered.ca:80",
+            "turn:a.relay.metered.ca:443",
+            "turns:a.relay.metered.ca:443?transport=tcp"
+          ],
+          username: "YOUR_METERED_USERNAME",
+          credential: "YOUR_METERED_PASSWORD"
+        }
+      ]
     };
 
-    async function initMedia() {
+    // =========================================================================
+    // 2. OPTIONAL SUPABASE REALTIME (ഗ്രൂപ്പ് ചാറ്റും കോൾ അലേർട്ടും എളുപ്പമാക്കാൻ)
+    // Supabase URL & Anon Key ഉണ്ടെങ്കിൽ ചേർക്കുക; ഇല്ലെങ്കിൽ PeerJS വഴി പ്രവർത്തിക്കും
+    // =========================================================================
+    const SUPABASE_URL = ""; // ഉദാ: "https://xxxx.supabase.co"
+    const SUPABASE_ANON_KEY = ""; // ഉദാ: "eyJhbGciOi..."
+
+    let sbClient = null;
+    let rtChannel = null;
+
+    if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    // App State
+    let myName = "";
+    let familyKey = "";
+    let myPeerId = "";
+    let peer = null;
+    let localStream = null;
+    let activeCall = null;
+    let pendingCallData = null;
+    let onlineMembers = {}; // peerId -> name
+    let isMicOn = true;
+    let isCamOn = true;
+    let facingMode = "user";
+    let ringtoneInterval = null;
+
+    function slugify(str) {
+      return str.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "user";
+    }
+
+    function makePeerId(famCode, userName) {
+      return "fam_" + slugify(famCode).slice(0, 14) + "_" + slugify(userName).slice(0, 12) + "_" + Math.floor(100 + Math.random() * 900);
+    }
+
+    // Simple Ringtone using Web Audio API (no external audio file needed)
+    function startRingtone() {
+      stopRingtone();
       try {
-        localStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: { echoCancellation: true, noiseSuppression: true }
-        });
-        localVideo.srcObject = localStream;
-        return true;
-      } catch (err) {
-        setupMsg.innerText = "ക്യാമറ / മൈക്ക് പെർമിഷൻ ലഭിച്ചില്ല: " + err.message;
-        return false;
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        ringtoneInterval = setInterval(() => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+          osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.18); // G5
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.45);
+        }, 1200);
+      } catch (e) {}
+    }
+
+    function stopRingtone() {
+      if (ringtoneInterval) {
+        clearInterval(ringtoneInterval);
+        ringtoneInterval = null;
       }
     }
 
-    function sanitizeId(raw) {
-      return "famcall-" + raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
-    }
+    async function enterFamilySpace() {
+      const nameVal = document.getElementById("inp-name").value.trim();
+      const codeVal = document.getElementById("inp-family-code").value.trim();
+      const errEl = document.getElementById("login-err");
 
-    // 1. Host creates a room with the exact secret code
-    async function startHost() {
-      const code = document.getElementById("secret-code").value;
-      if (!code.trim()) {
-        setupMsg.innerText = "ദയവായി ഒരു രഹസ്യ കോഡ് നൽകുക!";
+      if (!nameVal || codeVal.length < 4) {
+        errEl.innerText = "പേരും കുറഞ്ഞത് 4 അക്ഷരമുള്ള Family Secret Code-ഉം നൽകുക.";
         return;
       }
-      setupMsg.innerText = "ക്യാമറ ഓൺ ചെയ്യുന്നു...";
-      if (!(await initMedia())) return;
+      errEl.innerText = "";
 
-      const roomId = sanitizeId(code);
-      peer = new Peer(roomId, peerConfig);
+      myName = nameVal;
+      familyKey = codeVal;
+      myPeerId = makePeerId(familyKey, myName);
+
+      document.getElementById("login-screen").style.display = "none";
+      document.getElementById("main-screen").style.display = "flex";
+      document.getElementById("disp-me").innerText = myName;
+
+      initPeer();
+      initRealtimeChannel();
+    }
+
+    function initPeer() {
+      peer = new Peer(myPeerId, { config: TURN_CONFIG });
 
       peer.on("open", (id) => {
-        setupScreen.style.display = "none";
-        callScreen.style.display = "block";
-        statusBadge.innerText = "കാത്തിരിക്കുന്നു... (Code: " + code + ")";
+        document.getElementById("disp-conn").innerText = "ഓൺലൈൻ • പ്രൈവറ്റ് ഫാമിലി ഗ്രൂപ്പ്";
+        announcePresence();
       });
 
-      peer.on("call", (call) => {
-        currentCall = call;
-        call.answer(localStream);
-        statusBadge.innerText = "കണക്ട് ആയി ✅";
-        call.on("stream", (remoteStream) => {
-          remoteVideo.srcObject = remoteStream;
-        });
-        call.on("close", () => {
-          statusBadge.innerText = "കോൾ കട്ടായി";
-        });
+      // Handle incoming PeerJS data or media call
+      peer.on("connection", (conn) => {
+        conn.on("data", (data) => handleIncomingSignal(data));
+      });
+
+      peer.on("call", async (call) => {
+        // Direct PeerJS media call fallback
+        if (!localStream) {
+          await setupCameraMic();
+        }
+        activeCall = call;
+        attachCallEvents(call);
       });
 
       peer.on("error", (err) => {
-        if (err.type === "unavailable-id") {
-          setupMsg.innerText = "ഈ കോഡ് ഇപ്പോൾ ഉപയോഗത്തിലാണ്. 'ജോയിൻ' അമർത്തുക അല്ലെങ്കിൽ വേറെ കോഡ് നൽകുക.";
-        } else {
-          setupMsg.innerText = "Error: " + err.message;
+        console.warn("Peer error:", err.type);
+      });
+    }
+
+    function initRealtimeChannel() {
+      const channelName = "fam-room-" + slugify(familyKey);
+
+      if (sbClient) {
+        rtChannel = sbClient.channel(channelName, {
+          config: { broadcast: { self: false } }
+        });
+
+        rtChannel
+          .on("broadcast", { event: "signal" }, ({ payload }) => {
+            handleIncomingSignal(payload);
+          })
+          .subscribe((status) => {
+            if (status === "SUBSCRIBED") {
+              announcePresence();
+            }
+          });
+      }
+
+      // Periodically announce presence so newly joined members see each other
+      setInterval(() => {
+        if (myPeerId) announcePresence();
+      }, 6000);
+    }
+
+    function sendSignal(payload) {
+      const packet = { ...payload, familyKey: slugify(familyKey), fromId: myPeerId, fromName: myName };
+      if (rtChannel) {
+        rtChannel.send({ type: "broadcast", event: "signal", payload: packet });
+      }
+      // Also send directly to known peers via PeerJS data channel if open
+      Object.keys(onlineMembers).forEach((targetId) => {
+        if (targetId !== myPeerId && peer && !peer.destroyed) {
+          try {
+            const conn = peer.connect(targetId);
+            conn.on("open", () => conn.send(packet));
+          } catch (e) {}
         }
       });
     }
 
-    // 2. Caller joins the room using the same secret code
-    async function joinCall() {
-      const code = document.getElementById("secret-code").value;
-      if (!code.trim()) {
-        setupMsg.innerText = "ദയവായി ഹോസ്റ്റ് നൽകിയ അതേ രഹസ്യ കോഡ് നൽകുക!";
+    function announcePresence() {
+      onlineMembers[myPeerId] = myName;
+      renderMembers();
+      sendSignal({ type: "presence", peerId: myPeerId, name: myName });
+    }
+
+    function handleIncomingSignal(data) {
+      if (!data || data.familyKey !== slugify(familyKey)) return;
+      if (data.fromId === myPeerId) return;
+
+      if (data.type === "presence") {
+        onlineMembers[data.peerId] = data.name;
+        renderMembers();
+      } else if (data.type === "chat") {
+        appendChatMessage(data.fromName, data.text, false, data.time);
+      } else if (data.type === "incoming_call" && data.targetId === myPeerId) {
+        pendingCallData = data;
+        document.getElementById("caller-name").innerText = data.fromName;
+        document.getElementById("incoming-modal").style.display = "flex";
+        startRingtone();
+      } else if (data.type === "call_accepted" && data.targetId === myPeerId) {
+        // Caller now initiates WebRTC video stream to callee
+        startMediaStreamTo(data.fromId, data.fromName);
+      } else if (data.type === "call_rejected" && data.targetId === myPeerId) {
+        alert(data.fromName + " കോൾ നിരസിച്ചു.");
+        hangUp();
+      } else if (data.type === "call_ended") {
+        hangUp(true);
+      }
+    }
+
+    function renderMembers() {
+      const container = document.getElementById("members-list");
+      container.innerHTML = "";
+
+      const others = Object.entries(onlineMembers).filter(([id]) => id !== myPeerId);
+      if (others.length === 0) {
+        container.innerHTML = '<div style="color:#94a3b8; font-size:0.85rem; padding:6px 0;">മറ്റ് കുടുംബാംഗങ്ങൾ ഓൺലൈനിൽ വരുമ്പോൾ ഇവിടെ കാണാം...</div>';
         return;
       }
-      setupMsg.innerText = "കണക്ട് ചെയ്യുന്നു...";
-      if (!(await initMedia())) return;
 
-      const targetRoomId = sanitizeId(code);
-      peer = new Peer(undefined, peerConfig); // Random ID for caller
+      others.forEach(([targetPeerId, targetName]) => {
+        const chip = document.createElement("div");
+        chip.className = "member-chip";
+        chip.innerHTML = `
+          <div class="member-name"><span class="dot"></span>${escapeHtml(targetName)}</div>
+          <button class="call-btn" onclick="ringMember('${targetPeerId}', '${escapeHtml(targetName)}')">📹 വീഡിയോ കോൾ</button>
+        `;
+        container.appendChild(chip);
+      });
+    }
 
-      peer.on("open", () => {
-        setupScreen.style.display = "none";
-        callScreen.style.display = "block";
-        statusBadge.innerText = "വിളിക്കുന്നു...";
+    // Step 1 of Calling: Ring the target member and wait for Accept
+    async function ringMember(targetPeerId, targetName) {
+      await setupCameraMic();
+      document.getElementById("call-screen").style.display = "block";
+      document.getElementById("call-status").innerText = targetName + "-നെ വിളിക്കുന്നു (Ring)...";
 
-        const call = peer.call(targetRoomId, localStream);
-        currentCall = call;
+      sendSignal({
+        type: "incoming_call",
+        targetId: targetPeerId,
+        targetName: targetName
+      });
+    }
 
-        call.on("stream", (remoteStream) => {
-          statusBadge.innerText = "കണക്ട് ആയി ✅";
-          remoteVideo.srcObject = remoteStream;
+    function rejectIncomingCall() {
+      stopRingtone();
+      document.getElementById("incoming-modal").style.display = "none";
+      if (pendingCallData) {
+        sendSignal({
+          type: "call_rejected",
+          targetId: pendingCallData.fromId
         });
+        pendingCallData = null;
+      }
+    }
 
-        call.on("close", () => {
-          statusBadge.innerText = "കോൾ കട്ടായി";
-        });
+    async function acceptIncomingCall() {
+      stopRingtone();
+      document.getElementById("incoming-modal").style.display = "none";
+      if (!pendingCallData) return;
+
+      const callerId = pendingCallData.fromId;
+      const callerName = pendingCallData.fromName;
+      pendingCallData = null;
+
+      await setupCameraMic();
+      document.getElementById("call-screen").style.display = "block";
+      document.getElementById("call-status").innerText = callerName + "-മായി കണക്ട് ചെയ്യുന്നു...";
+
+      // Listen for incoming WebRTC media call from caller
+      peer.once("call", (call) => {
+        activeCall = call;
+        call.answer(localStream);
+        attachCallEvents(call, callerName);
       });
 
-      peer.on("error", (err) => {
-        statusBadge.innerText = "കണക്ഷൻ തടസ്സം: " + err.type;
+      // Tell caller that we accepted
+      sendSignal({
+        type: "call_accepted",
+        targetId: callerId
       });
+    }
+
+    function startMediaStreamTo(targetPeerId, targetName) {
+      if (!peer || !localStream) return;
+      document.getElementById("call-status").innerText = targetName + "-മായി കണക്ട് ചെയ്യുന്നു...";
+      const call = peer.call(targetPeerId, localStream);
+      activeCall = call;
+      attachCallEvents(call, targetName);
+    }
+
+    function attachCallEvents(call, partnerName = "") {
+      call.on("stream", (remoteStream) => {
+        document.getElementById("remote-video").srcObject = remoteStream;
+        document.getElementById("call-status").innerText = (partnerName ? partnerName + " • " : "") + "കണക്ട് ആയി ✅";
+      });
+      call.on("close", () => hangUp(true));
+      call.on("error", () => hangUp(true));
+    }
+
+    async function setupCameraMic() {
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+      }
+      localStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: { echoCancellation: true, noiseSuppression: true }
+      });
+      document.getElementById("local-video").srcObject = localStream;
     }
 
     function toggleMic() {
       if (!localStream) return;
       isMicOn = !isMicOn;
-      localStream.getAudioTracks()[0].enabled = isMicOn;
-      const btn = document.getElementById("mic-btn");
+      localStream.getAudioTracks().forEach(t => t.enabled = isMicOn);
+      const btn = document.getElementById("btn-mic");
       btn.classList.toggle("off", !isMicOn);
       btn.innerText = isMicOn ? "🎤" : "🔇";
     }
@@ -226,36 +531,78 @@
     function toggleCam() {
       if (!localStream) return;
       isCamOn = !isCamOn;
-      localStream.getVideoTracks()[0].enabled = isCamOn;
-      const btn = document.getElementById("cam-btn");
+      localStream.getVideoTracks().forEach(t => t.enabled = isCamOn);
+      const btn = document.getElementById("btn-cam");
       btn.classList.toggle("off", !isCamOn);
       btn.innerText = isCamOn ? "📷" : "🚫";
     }
 
-    async function switchCamera() {
-      if (!localStream) return;
+    async function flipCamera() {
       facingMode = facingMode === "user" ? "environment" : "user";
-      localStream.getTracks().forEach(track => track.stop());
-
-      localStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: { echoCancellation: true, noiseSuppression: true }
-      });
-      localVideo.srcObject = localStream;
-      localVideo.style.transform = facingMode === "user" ? "scaleX(-1)" : "scaleX(1)";
-
-      if (currentCall && currentCall.peerConnection) {
+      await setupCameraMic();
+      document.getElementById("local-video").style.transform = facingMode === "user" ? "scaleX(-1)" : "scaleX(1)";
+      if (activeCall && activeCall.peerConnection) {
         const videoTrack = localStream.getVideoTracks()[0];
-        const sender = currentCall.peerConnection.getSenders().find(s => s.track && s.track.kind === "video");
-        if (sender) sender.replaceTrack(videoTrack);
+        const sender = activeCall.peerConnection.getSenders().find(s => s.track && s.track.kind === "video");
+        if (sender && videoTrack) sender.replaceTrack(videoTrack);
       }
     }
 
-    function endCall() {
-      if (currentCall) currentCall.close();
+    function hangUp(remoteEnded = false) {
+      stopRingtone();
+      if (!remoteEnded) {
+        sendSignal({ type: "call_ended" });
+      }
+      if (activeCall) {
+        try { activeCall.close(); } catch (e) {}
+        activeCall = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      document.getElementById("remote-video").srcObject = null;
+      document.getElementById("call-screen").style.display = "none";
+      document.getElementById("incoming-modal").style.display = "none";
+    }
+
+    // Group Chat
+    function sendChat() {
+      const inp = document.getElementById("chat-input");
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = "";
+
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      appendChatMessage(myName, text, true, now);
+      sendSignal({ type: "chat", text: text, time: now });
+    }
+
+    function appendChatMessage(sender, text, isMine, timeStr) {
+      const box = document.getElementById("chat-box");
+      const div = document.createElement("div");
+      div.className = "msg " + (isMine ? "mine" : "other");
+      div.innerHTML = `
+        ${!isMine ? `<div class="msg-sender">${escapeHtml(sender)}</div>` : ""}
+        <div>${escapeHtml(text)}</div>
+        <div class="msg-time">${escapeHtml(timeStr || "")}</div>
+      `;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function logout() {
+      hangUp(true);
       if (peer) peer.destroy();
-      if (localStream) localStream.getTracks().forEach(t => t.stop());
       location.reload();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
   </script>
 </body>
